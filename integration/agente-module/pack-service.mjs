@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { createRequire } from 'node:module'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
+const requireCompiler = createRequire(new URL('../../packages/contracts/package.json', import.meta.url))
+const ts = requireCompiler('typescript')
 const { artifacts } = JSON.parse(readFileSync(new URL('./manifest.json', import.meta.url), 'utf8'))
 const output = process.argv[2]
 if (!output || process.argv.length !== 3) {
@@ -51,9 +53,9 @@ function compile(source, dist, declarations) {
   const configPath = join(source, 'tsconfig.json')
   const config = ts.readConfigFile(configPath, ts.sys.readFile)
   if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'))
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, source)
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, source, undefined, configPath)
   const files = parsed.fileNames.filter((file) => !/\.(?:test|spec)\.tsx?$/.test(file))
-  const program = ts.createProgram(files, {
+  const options = {
     ...parsed.options,
     rootDir: join(source, 'src'),
     paths: { ...parsed.options.paths, ...declarations },
@@ -64,7 +66,10 @@ function compile(source, dist, declarations) {
     allowImportingTsExtensions: true,
     rewriteRelativeImportExtensions: true,
     sourceMap: false,
-  })
+  }
+  const host = ts.createCompilerHost(options)
+  host.getCurrentDirectory = () => source
+  const program = ts.createProgram(files, options, host)
   const result = program.emit()
   const diagnostics = [...parsed.errors, ...ts.getPreEmitDiagnostics(program), ...result.diagnostics]
     .filter((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error)
@@ -92,6 +97,8 @@ try {
   const declarations = {}
   for (const [index, { source, pkg }] of packages.entries()) {
     const stage = join(staging, String(index))
+    mkdirSync(stage)
+    symlinkSync(join(source, 'node_modules'), join(stage, 'node_modules'), 'junction')
     compile(source, join(stage, 'dist'), declarations)
     declarations[pkg.name] = [join(stage, 'dist', 'index.d.ts')]
     const dependencies = Object.fromEntries(Object.entries(pkg.dependencies ?? {}).map(([name, version]) => {

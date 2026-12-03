@@ -38,3 +38,11 @@ Trabaja solo en agntia-ventas. Audita código actual y ramas antes de crear arch
 Construir el paquete declarativo con `npm pack ./integration/agente-module --ignore-scripts`. En el macroturno de verificación, instalar el tarball en un consumidor temporal e importar `@agntia-install/agntia-ventas`. Para revertir el ensayo, quitar la dependencia y restaurar el lockfile desde el punto de partida del consumidor. Los artefactos de servicio usan sus mecanismos nativos. La huella SHA-256 identifica bytes y requiere cotejo con procedencia fiable antes de instalar.
 
 Para el conjunto de servicio, con las dependencias de desarrollo del workspace ya disponibles, usar `node integration/agente-module/pack-service.mjs <directorio-de-salida-nuevo>`. El script compila ESM/tipos en staging, resuelve referencias de workspace a las versiones del conjunto y empaqueta los tarballs sin scripts de ciclo de vida. Instalar el conjunto completo en el consumidor temporal. Conservar su lockfile para repetir el ensayo.
+
+## Macroturno de verificación · 2026-12-03
+
+- **GO condicionado.** Typecheck y suites pnpm recursivas pasaron. Se ajustó el empaquetador para resolver TypeScript y tipos desde el workspace y conservar tipos de dependencias en staging. Los tres tarballs se instalaron y sales se importó en consumidor temporal.
+- Base de campaña en GitHub: `424593b9240cc458d269a5aa6294867c6870b7d3`.
+- Evidencia común: Empaquetado npm del módulo declarativo, instalación offline en un consumidor temporal, importación ESM, estados deshabilitados, huellas reproducibles con ficheros sintéticos, rechazo de entradas inválidas y retirada del paquete comprobados.
+- Pendiente: Verificar proyección de eventos, autorización y reconciliación con el padre. Mantener el CRM deshabilitado.
+- La calificación corresponde al alcance indicado. La integración con el registro y las autorizaciones de agente queda pendiente. Sin cambios de estado en el host, conectores reales ni despliegue.
