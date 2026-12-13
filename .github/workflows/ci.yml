@@ -29,3 +29,33 @@ jobs:
 
       - name: Test
         run: pnpm run test
+
+      - name: Pack and verify installed quote SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          node integration/agente-module/pack-service.mjs "$temp/bundles"
+          sha256sum "$temp"/bundles/*.tgz
+          mkdir "$temp/consumer"
+          cd "$temp/consumer"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$temp"/bundles/*.tgz
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { calculate } from '@agntia-ventas/sales';
+          const input = {
+            tenantId:'t1',catalogVersion:'c1',now:'2026-12-13T12:00:00Z',
+            priceBook:{id:'pb1',tenantId:'t1',version:'p1',currency:'EUR',entries:[{productRef:'p',unitPrice:{amount:'100.00',currency:'EUR'},effectiveFrom:'2026-12-01T00:00:00Z'}]},
+            products:[{id:'p',tenantId:'t1',catalogVersion:'c1',validUntil:'2027-01-01T00:00:00Z',stockAt:'2026-12-13T00:00:00Z'}],
+            lines:[{productRef:'p',quantity:'2'}],
+            taxRules:[{productRef:'p',rateBasisPoints:2100,sourceRef:'tax1'}],
+            policy:{rounding:'HALF_UP',exponent:2,policyVersion:'v1'}
+          };
+          const result = await calculate(input);
+          assert.equal(result.totals.total.amount,'242.00');
+          assert.deepEqual(result,await calculate(input));
+          await assert.rejects(calculate({...input,send:true}));
+          console.log('PACKED_QUOTE_SDK_PASS',result.hash);
+          JS
