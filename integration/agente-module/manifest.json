@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "agntia-ventas",
+  "domain": "ventas",
+  "version": "0.1.0",
+  "kind": "service",
+  "state": "DECLARED",
+  "enabled": false,
+  "artifacts": [
+    {
+      "ecosystem": "npm",
+      "package": "@agntia-ventas/contracts",
+      "sourceDirectory": "packages/contracts"
+    },
+    {
+      "ecosystem": "npm",
+      "package": "@agntia-ventas/domain",
+      "sourceDirectory": "packages/domain"
+    },
+    {
+      "ecosystem": "npm",
+      "package": "@agntia-ventas/sales",
+      "sourceDirectory": "packages/sales"
+    }
+  ],
+  "sopReferences": [
+    "docs/README.md",
+    "docs/campaigns/35-sdk-typescript-hono-y-tools.md",
+    "docs/campaigns/36-bridge-de-agente-y-eventos.md"
+  ],
+  "capabilitySources": [
+    "packages/sales/src/index.ts",
+    "packages/sales/src/bridge.ts"
+  ],
+  "capabilities": [],
+  "connectors": [
+    {
+      "category": "CRM comercial",
+      "state": "DECLARED",
+      "enabled": false
+    }
+  ]
+}
