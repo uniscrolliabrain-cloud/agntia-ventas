@@ -22,3 +22,5 @@ export * from "./procedural.ts";
 export * from "./quote-sdk.ts";
 
 export * from "./procedural-evidence.ts";
+
+export * from "./capability-package.ts";
