@@ -30,9 +30,16 @@
   ],
   "capabilitySources": [
     "packages/sales/src/index.ts",
-    "packages/sales/src/bridge.ts"
+    "packages/sales/src/bridge.ts",
+    "packages/sales/src/capability-package.ts"
   ],
-  "capabilities": [],
+  "capabilities": [
+    {
+      "id": "sales.quote.calculate",
+      "state": "DECLARED",
+      "enabled": false
+    }
+  ],
   "connectors": [
     {
       "category": "CRM comercial",
