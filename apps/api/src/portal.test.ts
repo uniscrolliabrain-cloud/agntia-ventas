@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceError, type Membership } from "@agntia-ventas/contracts";
 import type {
   ApprovalRecord,
@@ -121,6 +121,8 @@ describe("portal token", () => {
 });
 
 describe("portal page", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(NOW)); });
+  afterEach(() => { vi.useRealTimers(); });
   const app = buildApp({ secret: SECRET, commercial: fakeCommercial() });
 
   it("renders a read-only quote with security headers", async () => {

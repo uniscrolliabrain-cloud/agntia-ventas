@@ -42,6 +42,10 @@ jobs:
           cd "$temp/consumer"
           npm init -y >/dev/null
           npm install --ignore-scripts --no-audit --no-fund "$temp"/bundles/*.tgz
+          cp "$GITHUB_WORKSPACE/integration/agente-module/verify-consumer.mjs" ./verify-consumer.mjs
+          mkdir -p "$RUNNER_TEMP/ag10-evidence"
+          node ./verify-consumer.mjs "$temp/bundles" "$GITHUB_SHA" "$RUNNER_TEMP/ag10-evidence/receipt.json"
+          cp "$temp"/bundles/*.tgz "$RUNNER_TEMP/ag10-evidence/"
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import { calculate } from '@agntia-ventas/sales';
@@ -59,3 +63,10 @@ jobs:
           await assert.rejects(calculate({...input,send:true}));
           console.log('PACKED_QUOTE_SDK_PASS',result.hash);
           JS
+
+      - name: Upload verified sales artifacts and receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: ag10-sales-${{ github.sha }}
+          path: ${{ runner.temp }}/ag10-evidence/
+          if-no-files-found: error
