@@ -29,6 +29,13 @@ describe("C8 quote package",()=>{
   const q=createSalesCapabilityPackage({resolveQuote:async()=>snapshot()});
   await expect(q.executors[SALES_QUOTE_CAPABILITY]({...input,discountMandateRef:"m1"},ctx)).rejects.toThrow("SALES_QUOTE_MANDATE_MISMATCH");
  });
+ it("lets host reject unauthorized requested products and quantities",async()=>{
+  const p=createSalesCapabilityPackage({resolveQuote:async req=>{
+    expect(req.lines).toEqual(input.lines);
+    throw Error("HOST_RESOURCE_DENIED");
+  }});
+  await expect(p.executors[SALES_QUOTE_CAPABILITY](input,ctx)).rejects.toThrow("HOST_RESOURCE_DENIED");
+ });
  it("cancels before resolution",async()=>{
   const c=new AbortController();c.abort();
   const p=createSalesCapabilityPackage({resolveQuote:async()=>{throw Error("unexpected lookup");}});

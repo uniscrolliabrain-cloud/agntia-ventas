@@ -23,6 +23,16 @@ describe("governed quote SDK",()=>{
   const b=await calculate({...a,discountMandate:{id:"m1",scope:"order",maxRateBasisPoints:500,expiresAt:"2027-01-01T00:00:00Z"}});
   expect(b.totals.total.amount).toBe("229.90");
  });
+ it("rejects future stock assertions even through direct SDK consumption",async()=>{
+  const a=fixture();a.products[0]!.stockAt="2026-12-14T00:00:00Z";
+  await expect(calculate(a)).rejects.toThrow("SALES_QUOTE_FUTURE_STOCK");
+ });
+ it("rejects expired and excessive discount mandates",async()=>{
+  const a=fixture();a.lines[0]!.discountBasisPoints=500;
+  const mandate={id:"m1",scope:"order",maxRateBasisPoints:400,expiresAt:"2027-01-01T00:00:00Z"};
+  await expect(calculate({...a,discountMandate:mandate})).rejects.toThrow();
+  await expect(calculate({...a,discountMandate:{...mandate,maxRateBasisPoints:500,expiresAt:a.now}})).rejects.toThrow();
+ });
  it("rejects injected effects and expired prices",async()=>{
   await expect(calculate({...fixture(),send:true})).rejects.toThrow();
   const a=fixture();a.products[0]!.validUntil="2026-12-01T00:00:00Z";await expect(calculate(a)).rejects.toThrow();
