@@ -34,12 +34,21 @@ const brief={opportunityRef:'o1',stage:'qualified',version:1,facts:[{kind:'need'
 assert.equal((await prepareVerifiedSalesBrief(brief,evidenceCtx,port)).authorizesContact,false)
 await assert.rejects(prepareVerifiedSalesBrief({...brief,opportunityRef:'other'},evidenceCtx,port))
 assert.equal((await prepareVerifiedSalesPresentation({opportunityRef:'o1',version:1,stage:'won_verified',verifiedReceiptRef:'r1'},evidenceCtx,port)).claim,'verified_sale')
+// Exercise the exact SDK entry used by the parent's immutable-snapshot adapter.
+const discounted={...snapshot,lines:[{productRef:'p',quantity:'2',discountBasisPoints:500}],discountMandate:{id:'m1',scope:'order',maxRateBasisPoints:500,expiresAt:'2027-01-01T00:00:00Z'}}
+const approvedDraft=await calculate(discounted)
+assert.equal(approvedDraft.totals.total.amount,'229.90')
+assert.equal(approvedDraft.status,'draft')
+await assert.rejects(calculate({...discounted,discountMandate:{...discounted.discountMandate,expiresAt:snapshot.now}}))
+await assert.rejects(calculate({...discounted,discountMandate:{...discounted.discountMandate,maxRateBasisPoints:400}}))
+await assert.rejects(calculate({...snapshot,lines,products:snapshot.products.map(p=>({...p,stockAt:'2026-12-16T00:00:00Z'}))}))
+await assert.rejects(calculate({...snapshot,lines,taxRules:[]}))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const files=[]
 for(const name of ['contracts','domain','sales']){
   const file='agntia-ventas-'+name+'-0.1.0.tgz'
   files.push({package:'@agntia-ventas/'+name,version:'0.1.0',file,sha256:hash(await readFile(join(directory,file)))})
 }
-const receipt={sourceCommit,files,capabilityId:SALES_QUOTE_CAPABILITY,contractSha256:hash(JSON.stringify(pkg.manifest)),consumer:'PASS',hostIntegration:'NOT_RUN',quoteHash:result.output.hash}
+const receipt={sourceCommit,files,approvedSnapshotConsumer:'PASS',approvedDraftHash:approvedDraft.hash,capabilityId:SALES_QUOTE_CAPABILITY,contractSha256:hash(JSON.stringify(pkg.manifest)),consumer:'PASS',hostIntegration:'NOT_RUN',quoteHash:result.output.hash}
 await writeFile(receiptPath,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'})
 console.log('PACKED_GOVERNED_SALES_PASS',receipt)

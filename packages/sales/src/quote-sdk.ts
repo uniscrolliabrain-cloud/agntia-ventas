@@ -23,6 +23,9 @@ export const quoteSnapshotSchema = z.strictObject({
 export async function calculate(raw:unknown) {
   const {catalogVersion,discountMandate,...request}=quoteSnapshotSchema.parse(raw);
   if(request.products.some(p=>p.tenantId!==request.tenantId || p.catalogVersion!==catalogVersion)) throw Error("SALES_CATALOG_SCOPE_MISMATCH");
+  // Enforce the same invariant for every consumer, including the parent's
+  // existing approved-snapshot adapter (which calls calculate directly).
+  if(request.products.some(p=>Date.parse(p.stockAt)>Date.parse(request.now))) throw Error("SALES_QUOTE_FUTURE_STOCK");
   const discounted=(request.orderDiscountBasisPoints??0)>0 || request.lines.some(l=>(l.discountBasisPoints??0)>0);
   if(discounted && !discountMandate) throw Error("SALES_DISCOUNT_MANDATE_REQUIRED");
   // Existing CPQ applies order discount after line tax; reject that ambiguous policy

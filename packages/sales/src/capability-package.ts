@@ -24,6 +24,8 @@ export interface SalesQuoteAuthorityPort {
     actorId: string;
     idempotencyKey: string;
     signal: AbortSignal;
+    // Host authorizes the exact requested products, quantities and discounts.
+    lines: z.infer<typeof requestSchema>["lines"];
   }): Promise<unknown>;
 }
 const authoritySnapshotSchema = quoteSnapshotSchema.omit({lines:true,orderDiscountBasisPoints:true});
@@ -52,6 +54,7 @@ export function createSalesCapabilityPackage(port: SalesQuoteAuthorityPort) {
           snapshotRef:request.snapshotRef,
           ...(request.discountMandateRef ? {discountMandateRef:request.discountMandateRef} : {}),
           tenantId:ctx.tenantId,actorId:ctx.actorId,idempotencyKey:ctx.idempotencyKey,signal:ctx.signal,
+          lines:structuredClone(request.lines),
         }));
         ctx.signal.throwIfAborted();
         if(snapshot.tenantId!==ctx.tenantId) throw Error("SALES_QUOTE_TENANT_MISMATCH");
